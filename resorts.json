@@ -1,0 +1,74 @@
+[
+  {
+    "id": "mammoth",
+    "name": "Mammoth Mountain",
+    "state": "CA",
+    "lat": 37.6514,
+    "lon": -119.0382,
+    "baseFt": 7953,
+    "summitFt": 11053,
+    "website": "https://www.mammothmountain.com/on-the-mountain/mountain-report",
+    "onthesnow": "california/mammoth-mountain-ski-area",
+    "opensnow": "mammothmountain"
+  },
+  {
+    "id": "lee-canyon",
+    "name": "Lee Canyon",
+    "state": "NV",
+    "lat": 36.3037,
+    "lon": -115.6795,
+    "baseFt": 8510,
+    "summitFt": 11289,
+    "website": "https://www.leecanyonlv.com/",
+    "onthesnow": "nevada/lee-canyon",
+    "opensnow": "leecanyon"
+  },
+  {
+    "id": "deer-valley",
+    "name": "Deer Valley",
+    "state": "UT",
+    "lat": 40.6381,
+    "lon": -111.4796,
+    "baseFt": 6570,
+    "summitFt": 9570,
+    "website": "https://www.deervalley.com/explore-the-mountain/mountain-report",
+    "onthesnow": "utah/deer-valley-resort",
+    "opensnow": "deervalley"
+  },
+  {
+    "id": "snowbird",
+    "name": "Snowbird",
+    "state": "UT",
+    "lat": 40.5836,
+    "lon": -111.6566,
+    "baseFt": 7760,
+    "summitFt": 11000,
+    "website": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",
+    "onthesnow": "utah/snowbird",
+    "opensnow": "snowbird"
+  },
+  {
+    "id": "brighton",
+    "name": "Brighton",
+    "state": "UT",
+    "lat": 40.5977,
+    "lon": -111.5848,
+    "baseFt": 8755,
+    "summitFt": 10500,
+    "website": "https://www.brightonresort.com/conditions",
+    "onthesnow": "utah/brighton-resort",
+    "opensnow": "brighton"
+  },
+  {
+    "id": "solitude",
+    "name": "Solitude",
+    "state": "UT",
+    "lat": 40.6191,
+    "lon": -111.5935,
+    "baseFt": 7988,
+    "summitFt": 10488,
+    "website": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps",
+    "onthesnow": "utah/solitude-mountain-resort",
+    "opensnow": "solitude"
+  }
+]

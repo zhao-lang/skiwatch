@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skiwatch</title>
+  <meta name="description" content="Snow reports and forecasts for my ski resorts">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>Skiwatch</h1>
+      <p id="updated" class="muted"></p>
+    </div>
+    <div class="controls">
+      <label>Sort
+        <select id="sort">
+          <option value="snow">Most snow coming</option>
+          <option value="list">My order</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <nav id="picker" class="picker" aria-label="Resorts to show"></nav>
+
+  <main id="cards" class="cards" aria-live="polite"></main>
+
+  <footer class="foot muted">
+    Resort reports via <a href="https://www.onthesnow.com">OnTheSnow</a> (as reported by each resort, refreshed hourly).
+    Forecasts from <a href="https://open-meteo.com">Open-Meteo</a> and the <a href="https://www.weather.gov">National Weather Service</a>.
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

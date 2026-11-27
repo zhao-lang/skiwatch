@@ -302,7 +302,7 @@ function renderCard(resort, ctx) {
     <article class="card" id="card-${esc(resort.id)}">
       <div class="card-head">
         <div>
-          <h2>${esc(resort.name)}<span class="state">${esc(resort.state)}</span></h2>
+          <h2><a href="${esc(resort.website)}" target="_blank" rel="noopener" title="Open ${esc(resort.name)}'s own snow report">${esc(resort.name)}</a><span class="state">${esc(resort.state)}</span></h2>
           <p class="meta">${rep?.reportedAt ? `Reported ${ago(rep.reportedAt)}` : 'No report yet'}</p>
         </div>
         ${status}

@@ -1,0 +1,42 @@
+name: Log daily forecasts
+
+on:
+  schedule:
+    # 15:00 UTC = 8am in Utah, 7am in California: after the overnight model
+    # runs and the resorts' morning snow reports.
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: log-forecasts
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Log forecasts and resort reports
+        env:
+          REPORTS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/reports.json
+        run: node scraper/log-forecasts.mjs history
+
+      # Commits made with the workflow's token don't trigger other workflows,
+      # so this won't redeploy the site.
+      - name: Commit history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history
+          if git diff --cached --quiet; then echo "Nothing new to log"; exit 0; fi
+          git commit -m "Log forecasts for $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main

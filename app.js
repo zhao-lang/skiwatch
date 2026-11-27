@@ -127,15 +127,36 @@ function summarize(fc) {
     return { ...m, snow, total: m.shortRange ? null : sum(snow.map((v) => v ?? 0)) };
   }).filter((m) => m.snow.some((v) => v != null));
 
+  // The headline forecast prefers the most accurate source available:
+  // NBM (the NWS's bias-corrected blend), averaged with HRRR for the first
+  // two days, where HRRR's fine terrain detail helps most. The other models
+  // still set the uncertainty range and the agreement tag.
+  const nbm = models.find((m) => m.id === 'ncep_nbm_conus');
+  const hrrr = models.find((m) => m.id === 'ncep_hrrr_conus');
+  const sources = new Set();
+
   const perDay = days.map((date, i) => {
     const vals = models.map((m) => m.snow[i]).filter((v) => v != null);
+    const n = nbm?.snow[i];
+    const h = hrrr?.snow[i];
+    let best;
+    if (i < 2 && n != null && h != null) {
+      best = (n + h) / 2;
+      sources.add('hrrr');
+    } else if (n != null) {
+      best = n;
+    } else {
+      best = mean(vals) ?? 0;
+      sources.add('avg');
+    }
+    if (n != null) sources.add('nbm');
     const pick = (key) => {
       const ecmwf = fc.summit.daily[`${key}_ecmwf_ifs025`]?.[i];
       return ecmwf ?? mean(MODELS.map((m) => fc.summit.daily[`${key}_${m.id}`]?.[i]).filter((v) => v != null));
     };
     return {
       date,
-      mean: mean(vals) ?? 0,
+      best,
       min: vals.length ? Math.min(...vals) : 0,
       max: vals.length ? Math.max(...vals) : 0,
       hi: pick('temperature_2m_max'),
@@ -144,7 +165,17 @@ function summarize(fc) {
   });
 
   const totals = models.filter((m) => m.total != null).map((m) => m.total);
-  const total = { mean: mean(totals) ?? 0, min: Math.min(...totals), max: Math.max(...totals) };
+  const best = sum(perDay.map((d) => d.best));
+  const total = {
+    best,
+    mean: mean(totals) ?? 0,
+    min: Math.min(best, ...totals),
+    max: Math.max(best, ...totals),
+  };
+  const source = !sources.has('nbm') ? 'average of models'
+    : sources.has('hrrr') ? 'NBM (+ HRRR for 2 days)'
+    : sources.has('avg') ? 'NBM, else model average'
+    : 'NBM';
   let agreement;
   if (total.max < 1) agreement = { cls: 'good', text: 'Dry week' };
   else {
@@ -154,7 +185,7 @@ function summarize(fc) {
       : spread < 1 ? { cls: 'mixed', text: 'Some disagreement' }
       : { cls: 'bad', text: 'Models disagree' };
   }
-  return { days, models, perDay, total, agreement };
+  return { days, models, perDay, total, agreement, source };
 }
 
 function currentConditions(fc) {
@@ -227,17 +258,17 @@ function renderNow(now) {
 }
 
 function renderForecast(sumry, scaleMax, resort) {
-  const { perDay, total, agreement, models, days } = sumry;
+  const { perDay, total, agreement, models, days, source } = sumry;
   const pct = (v) => `${Math.min(100, (v / scaleMax) * 100)}%`;
   const bars = perDay
     .map((d, i) => {
-      const amt = d.mean >= 0.5 ? `<span class="amt">${Math.round(d.mean)}"</span>` : `<span class="amt zero">${d.mean > 0.05 ? '<1"' : '0'}</span>`;
+      const amt = d.best >= 0.5 ? `<span class="amt">${Math.round(d.best)}"</span>` : `<span class="amt zero">${d.best > 0.05 ? '<1"' : '0'}</span>`;
       return `
         <div class="day" title="${esc(d.date)}: ${d.min.toFixed(1)}–${d.max.toFixed(1)}&quot; across models">
           ${amt}
           <div class="plot">
             ${d.max > d.min ? `<div class="range" style="bottom:${pct(d.min)};height:calc(${pct(d.max)} - ${pct(d.min)})"></div>` : ''}
-            <div class="bar" style="height:${pct(d.mean)}"></div>
+            <div class="bar" style="height:${pct(d.best)}"></div>
           </div>
           <span class="dname">${dayName(d.date, i)}</span>
           <span class="temps"><span class="hi">${fmtDeg(d.hi)}</span><span class="lo">${fmtDeg(d.lo)}</span></span>
@@ -249,18 +280,19 @@ function renderForecast(sumry, scaleMax, resort) {
   const rows = models
     .map((m) => {
       const cells = m.snow.map((v) => (v == null ? '<td class="na">–</td>' : `<td>${v < 0.05 ? '0' : v.toFixed(1)}</td>`)).join('');
-      return `<tr><td>${m.label}</td>${cells}<td class="total">${m.total == null ? '<span class="muted">48h only</span>' : `${m.total.toFixed(1)}"`}</td></tr>`;
+      return `<tr${m.id === 'ncep_nbm_conus' ? ' class="primary"' : ''}><td>${m.label}</td>${cells}<td class="total">${m.total == null ? '<span class="muted">48h only</span>' : `${m.total.toFixed(1)}"`}</td></tr>`;
     })
     .join('');
 
-  const range = total.max - total.min >= 1 ? `<span class="muted"> (${Math.round(total.min)}–${Math.round(total.max)}")</span>` : '';
+  const range = total.max - total.min >= 1 ? `<span class="muted"> (models range ${Math.round(total.min)}–${Math.round(total.max)}")</span>` : '';
   return `
     <div>
       <div class="fc-head">
         <p class="section-label" style="margin:0">Next 7 days at the summit (${resort.summitFt.toLocaleString()} ft)</p>
         <span class="agree ${agreement.cls}">${agreement.text}</span>
       </div>
-      <p class="fc-total" style="margin:4px 0 0"><b>${Math.round(total.mean)}"</b> forecast${range}</p>
+      <p class="fc-total" style="margin:4px 0 0"><b>${Math.round(total.best)}"</b> forecast${range}</p>
+      <p class="fc-source muted">Bars: ${esc(source)} · whiskers: all models</p>
       <div class="bars">${bars}</div>
     </div>
     <details>
@@ -325,7 +357,7 @@ const visible = () => ctx.resorts.filter((r) => !prefs.hidden.includes(r.id));
 function render() {
   const list = visible();
   if (prefs.sort === 'snow' && ctx.forecasts) {
-    list.sort((a, b) => (ctx.summaries[b.id]?.total.mean ?? 0) - (ctx.summaries[a.id]?.total.mean ?? 0));
+    list.sort((a, b) => (ctx.summaries[b.id]?.total.best ?? 0) - (ctx.summaries[a.id]?.total.best ?? 0));
   }
   $('#cards').innerHTML = list.length
     ? list.map((r) => renderCard(r, ctx)).join('')

@@ -4,6 +4,7 @@ A small static page with snow reports and forecasts for the ski resorts I care a
 
 - **Resort reports** (new snow, base depth, lifts and runs open) come from OnTheSnow, which relays each resort's own report. A GitHub Action scrapes them hourly into `reports.json`.
 - **Forecasts** are fetched live in the browser on every page load: Open-Meteo (ECMWF, GFS, ICON, NBM and HRRR models at each resort's base and summit elevation) and the National Weather Service.
+- The headline forecast uses **NBM** (the NWS National Blend of Models, which is bias-corrected and usually the most accurate), averaged with **HRRR** for the first two days. The other models show the uncertainty range.
 - Links on each card go to OnTheSnow, OpenSnow, the resort's own report page and the NWS.
 
 There's no server and no build step: everything is hosted on GitHub Pages.
@@ -46,6 +47,12 @@ On the page, tap a resort's name at the top to show or hide it. That choice is s
 ## Reading a resort's site directly
 
 `scraper/adapters/onthesnow.mjs` is the only scraper right now. To read a resort's own site instead, add a file next to it that exports `sourceUrl(resort)` and `parse(html, resort)` (returning the same fields), register it in `ADAPTERS` in `scraper/run.mjs`, and set `"source": "<adapter name>"` on that resort in `resorts.json`.
+
+## Forecast history
+
+A second workflow, **Log daily forecasts**, runs every morning at 15:00 UTC. It saves every model's 7-day snowfall forecast (at base and summit) and each resort's reported daily snowfall to `history/YYYY-MM-DD.json`, and commits it. That's about 5 KB a day.
+
+After a few weeks of storms, this history can show which models are most accurate at each resort, how that changes with lead time, and whether models consistently under- or over-forecast a resort. The page could then weight models by their actual track record. Keep in mind that resorts measure at one spot, often mid-mountain, so the comparison is approximate.
 
 ## Note on OnTheSnow's terms
 

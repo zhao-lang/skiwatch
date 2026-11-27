@@ -156,6 +156,8 @@ details[open] summary { margin-bottom: 8px; }
 .models tbody tr { border-top: 1px solid var(--line); }
 .models td.na { color: var(--muted); }
 .models td.total { font-weight: 700; }
+.models tr.primary td { color: var(--snow); font-weight: 600; }
+.fc-source { font-size: 12px; margin: 2px 0 0; }
 
 .nws p { margin: 0 0 8px; }
 .nws b { display: block; }

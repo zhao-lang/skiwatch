@@ -5,6 +5,7 @@ const MODELS = [
   { id: 'ecmwf_ifs025', label: 'ECMWF' },
   { id: 'gfs_seamless', label: 'GFS' },
   { id: 'icon_seamless', label: 'ICON' },
+  { id: 'ncep_nbm_conus', label: 'NBM' }, // NWS National Blend of Models (US only)
   { id: 'ncep_hrrr_conus', label: 'HRRR', shortRange: true }, // only ~48 h out
 ];
 const FT_PER_M = 3.28084;

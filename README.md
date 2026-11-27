@@ -3,7 +3,7 @@
 A small static page with snow reports and forecasts for the ski resorts I care about.
 
 - **Resort reports** (new snow, base depth, lifts and runs open) come from OnTheSnow, which relays each resort's own report. A GitHub Action scrapes them hourly into `reports.json`.
-- **Forecasts** are fetched live in the browser on every page load: Open-Meteo (ECMWF, GFS, ICON and HRRR models at each resort's base and summit elevation) and the National Weather Service.
+- **Forecasts** are fetched live in the browser on every page load: Open-Meteo (ECMWF, GFS, ICON, NBM and HRRR models at each resort's base and summit elevation) and the National Weather Service.
 - Links on each card go to OnTheSnow, OpenSnow, the resort's own report page and the NWS.
 
 There's no server and no build step: everything is hosted on GitHub Pages.

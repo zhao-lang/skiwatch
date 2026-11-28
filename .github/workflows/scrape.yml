@@ -16,12 +16,14 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Build and deploy are separate jobs on purpose. Doing both in one job raced:
+# the artifact was finalized 350ms before deploy-pages asked for it, GitHub's
+# artifact index hadn't caught up, and the deploy failed on "Found 0
+# artifact(s)". A job boundary costs a few seconds of runner startup, which is
+# far longer than the index needs.
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -47,5 +49,12 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5

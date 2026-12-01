@@ -50,7 +50,7 @@ On the page, tap a resort's name at the top to show or hide it. That choice is s
 
 ## Forecast history
 
-A second workflow, **Log daily forecasts**, runs every morning at 15:00 UTC. It saves every model's 7-day snowfall forecast (at base and summit) and each resort's reported daily snowfall to `history/YYYY-MM-DD.json`, and commits it. That's about 5 KB a day.
+A second workflow, **Log daily forecasts**, runs every morning at 15:37 UTC (GitHub may start it hours late). It saves every model's 7-day snowfall forecast (at base and summit) and each resort's reported daily snowfall to `history/YYYY-MM-DD.json`, named by the forecast's first local day, and commits it. That's about 5 KB a day.
 
 After a few weeks of storms, this history can show which models are most accurate at each resort, how that changes with lead time, and whether models consistently under- or over-forecast a resort. The page could then weight models by their actual track record. Keep in mind that resorts measure at one spot, often mid-mountain, so the comparison is approximate.
 

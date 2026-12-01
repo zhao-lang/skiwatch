@@ -1,6 +1,7 @@
 // Saves today's 7-day snowfall forecast from every model, plus each resort's
-// reported daily snowfall, to history/YYYY-MM-DD.json. Over a season this
-// shows which models actually do best at each resort.
+// reported daily snowfall, to history/YYYY-MM-DD.json (the forecast's first
+// day, resort-local). Over a season this shows which models actually do best
+// at each resort.
 //
 //   node scraper/log-forecasts.mjs [historyDir]
 //
@@ -85,7 +86,13 @@ if (process.env.REPORTS_URL) {
 }
 
 await fs.mkdir(historyDir, { recursive: true });
-const file = path.join(historyDir, `${out.loggedAt.slice(0, 10)}.json`);
+// Name the file by the forecast's first day in resort-local time, not the UTC
+// run date: GitHub often starts scheduled runs hours late, and a run that
+// slips past 00:00 UTC is still that evening's forecast in the western US.
+// Taking the earliest date covers the hour when Mountain time has rolled over
+// and Pacific hasn't.
+const day = Object.values(out.resorts).map((r) => r.days[0]).sort()[0];
+const file = path.join(historyDir, `${day}.json`);
 await fs.writeFile(file, JSON.stringify(out) + '\n');
 const observed = Object.values(out.resorts).filter((r) => r.observed).length;
 console.log(`wrote ${file}: ${resorts.length} resorts, ${MODELS.length} models, ${observed} with resort-reported snowfall`);

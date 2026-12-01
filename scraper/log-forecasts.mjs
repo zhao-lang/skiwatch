@@ -22,7 +22,9 @@ const resorts = JSON.parse(await fs.readFile(path.join(root, 'resorts.json'), 'u
 
 // Retries network errors (connect timeouts, resets), 429s and 5xx responses
 // with backoff, since a single flaky connection shouldn't lose a day's log.
-async function getJSON(url, { attempts = 4, baseDelayMs = 5000 } = {}) {
+// GitHub runners sometimes can't reach open-meteo for minutes at a time, so
+// waits are 10s, 30s, 90s, 270s, 300s: about 12 minutes across 6 attempts.
+async function getJSON(url, { attempts = 6, baseDelayMs = 10000, maxDelayMs = 300000 } = {}) {
   for (let i = 1; ; i++) {
     let res, err;
     try {
@@ -36,7 +38,7 @@ async function getJSON(url, { attempts = 4, baseDelayMs = 5000 } = {}) {
       if (res.status !== 429 && res.status < 500) throw err; // other 4xx won't fix themselves
     }
     if (i >= attempts) throw err;
-    const delay = baseDelayMs * 3 ** (i - 1);
+    const delay = Math.min(baseDelayMs * 3 ** (i - 1), maxDelayMs);
     console.error(`Fetch failed (attempt ${i}/${attempts}): ${err.cause?.message ?? err.message}; retrying in ${delay / 1000}s`);
     await new Promise((r) => setTimeout(r, delay));
   }

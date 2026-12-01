@@ -20,10 +20,26 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const historyDir = process.argv[2] ?? path.join(root, 'history');
 const resorts = JSON.parse(await fs.readFile(path.join(root, 'resorts.json'), 'utf8'));
 
-async function getJSON(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  return res.json();
+// Retries network errors (connect timeouts, resets), 429s and 5xx responses
+// with backoff, since a single flaky connection shouldn't lose a day's log.
+async function getJSON(url, { attempts = 4, baseDelayMs = 5000 } = {}) {
+  for (let i = 1; ; i++) {
+    let res, err;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      err = e;
+    }
+    if (!err) {
+      err = new Error(`HTTP ${res.status} from ${url}`);
+      if (res.status !== 429 && res.status < 500) throw err; // other 4xx won't fix themselves
+    }
+    if (i >= attempts) throw err;
+    const delay = baseDelayMs * 3 ** (i - 1);
+    console.error(`Fetch failed (attempt ${i}/${attempts}): ${err.cause?.message ?? err.message}; retrying in ${delay / 1000}s`);
+    await new Promise((r) => setTimeout(r, delay));
+  }
 }
 
 // Base and summit for every resort, in one request.

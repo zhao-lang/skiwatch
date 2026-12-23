@@ -14,14 +14,29 @@ function decodeFlight(html) {
   for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
     payload += JSON.parse(m[1]);
   }
+  // Most rows are "<id>:<json>\n", but text rows are "<id>:T<hex length>,<text>"
+  // with no newline after them, so the next row starts right where the text
+  // ends. The length counts UTF-8 bytes, hence the Buffer.
+  const buf = Buffer.from(payload, 'utf8');
   const rows = {};
-  for (const line of payload.split('\n')) {
-    const m = line.match(/^([0-9a-f]+):(.*)$/);
+  let pos = 0;
+  while (pos < buf.length) {
+    const text = buf.toString('latin1', pos, pos + 32).match(/^([0-9a-f]+):T([0-9a-f]+),/);
+    if (text) {
+      const start = pos + text[0].length;
+      pos = start + parseInt(text[2], 16);
+      rows[text[1]] = buf.toString('utf8', start, pos);
+      continue;
+    }
+    let end = buf.indexOf('\n', pos);
+    if (end === -1) end = buf.length;
+    const m = buf.toString('utf8', pos, end).match(/^([0-9a-f]+):(.*)$/);
+    pos = end + 1;
     if (!m) continue;
     try {
       rows[m[1]] = JSON.parse(m[2]);
     } catch {
-      // Non-JSON rows (component references, text chunks) are not needed.
+      // Non-JSON rows (component references, hints) are not needed.
     }
   }
   return rows;
@@ -41,12 +56,19 @@ function resolver(rows) {
   return resolve;
 }
 
+// The report has been a row of its own and also nested inside another row's
+// component props, so look for it at any depth.
+function findReports(v, found = []) {
+  if (!v || typeof v !== 'object') return found;
+  if ('snowconeUuid' in v && 'snow' in v) found.push(v);
+  for (const child of Object.values(v)) findReports(child, found);
+  return found;
+}
+
 export function parse(html, resort) {
   const rows = decodeFlight(html);
   const slug = resort.onthesnow.split('/').pop();
-  const reports = Object.values(rows).filter(
-    (r) => r && typeof r === 'object' && !Array.isArray(r) && 'snowconeUuid' in r && 'snow' in r,
-  );
+  const reports = findReports(rows);
   const r = reports.find((x) => x.slug === slug) ?? reports[0];
   if (!r) throw new Error('No snow report found in OnTheSnow page data (page layout may have changed)');
 

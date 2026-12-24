@@ -1,0 +1,38 @@
+name: Unit tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Prints results and the coverage table to the log, and saves a copy for
+      # the run's summary page.
+      - name: Run tests with coverage
+        run: >
+          node --test --experimental-test-coverage
+          --test-coverage-include='scraper/**'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=spec --test-reporter-destination="$RUNNER_TEMP/report.txt"
+          'test/*.test.mjs'
+
+      - name: Add report to the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '## Unit tests and coverage'
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/report.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

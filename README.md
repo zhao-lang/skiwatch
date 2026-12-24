@@ -18,6 +18,14 @@ npx serve .                 # or any static file server, then open the URL it pr
 
 Opening `index.html` straight from disk won't work, because browsers block `fetch()` from `file://` pages.
 
+## Run the tests
+
+```sh
+node --test --experimental-test-coverage --test-coverage-include='scraper/**' 'test/*.test.mjs'
+```
+
+This needs Node 22 or later and nothing else. The tests cover the scripts in `scraper/` and never touch the network; `app.js` has no tests yet. The **Unit tests** workflow runs them on every push and puts the results and coverage table on the run's summary page.
+
 ## Publish on GitHub Pages
 
 1. Push this folder to a **public** GitHub repo, on the `main` branch.
